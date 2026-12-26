@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="gu"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DMD Spices</title>
+<meta name="claude:search" content="ગુજરાતીમાં મરચાં પાવડરના ઘરેલુ ધંધાનું હિસાબ પેજ. ખર્ચ અને બુકિંગની એન્ટ્રી કરો અને પડતર, નફો તથા રેફ. મુજબ રિપોર્ટ જુઓ.">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fbfaf8;--card:#fff;--ink:#231512;--line:#ddd3ce;--red:#a8231a;--in:#fff2cc;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#1a1210;--card:#251b18;--ink:#f5ebe6;--line:#4a3a34;--red:#ff7a66;--in:#453a16}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#1a1210;--card:#251b18;--ink:#f5ebe6;--line:#4a3a34;--red:#ff7a66;--in:#453a16}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans Gujarati",sans-serif}
+main{max-width:1100px;margin:auto;padding:14px}h1{color:var(--red);margin:0 0 10px;font-size:1.7rem}h2{font-size:1.1rem;border-bottom:3px solid var(--red)}
+nav{display:flex;gap:6px;margin-bottom:12px}button{font:inherit;padding:8px 14px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);cursor:pointer}
+nav button[aria-pressed=true],button.go{background:var(--red);color:var(--bg);border-color:var(--red);font-weight:700}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px;align-items:start}
+form{display:grid;grid-template-columns:1fr 1fr;gap:8px}label{font-size:.85rem}
+input,select{width:100%;font:inherit;padding:7px;background:var(--in);color:var(--ink);border:1px solid var(--line);border-radius:6px}
+.sc{overflow-x:auto}table{width:100%;border-collapse:collapse;margin-top:10px;background:var(--card)}td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;white-space:nowrap}
+#msg{color:var(--red)}[hidden]{display:none!important}
+</style></head><body><main>
+<h1>DMD Spices</h1>
+<nav id="nav"></nav><p id="msg" role="status">ડેટા લોડ થાય છે…</p>
+<section id="kh" class="two"></section>
+<section id="bk" hidden></section>
+<section id="rp" class="two" hidden></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const el=(t,x,p)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(p)p.append(e);return e};
+const num=v=>parseFloat(String(v??"").replace(/[૦-૯]/g,d=>"૦૧૨૩૪૫૬૭૮૯".indexOf(d)).replace(/,/g,""))||0;
+const rs=n=>"₹"+n.toLocaleString("en-IN",{maximumFractionDigits:2}),kg=n=>+n.toFixed(2)+" કિલો";
+const HEADS=["ડીટિયા તોડવાની મજૂરી","દળાવવાની મજૂરી","ટ્રાન્સપોર્ટ","એરંડિયું દેવાની મજૂરી","પેકિંગ મટિરિયલ","અન્ય 1","અન્ય 2","અન્ય 3"];
+const REFS=["દીપેન","મિરલ","દીપુ"];
+const D={material:[],majuri:[],booking:[]};let set={},ref=REFS[0],ready=false;
+const F={
+material:[["date","તારીખ","date"],["item","વસ્તુ",["મરચું","એરંડિયું"]],["w","વજન (કિલો)"],["rate","ભાવ ₹ (કે પૂરી રકમ)"],["note","નોંધ"]],
+majuri:[["date","તારીખ","date"],["item","ખર્ચ",HEADS],["note","વિગત"],["w","વજન / જથ્થો"],["rate","ભાવ ₹ (કે પૂરી રકમ)"],["ghat","ઘટ (કિલો)"]],
+booking:[["name","નામ"],["w","વજન (કિલો)"],["rate","ભાવ ₹ / કિલો"],["disp","ડિસ્પેચ",["ના","હા"]],["ref","રેફ.",REFS]]};
+const amt=r=>r.w?num(r.w)*num(r.rate):num(r.rate);
+const sum=(a,f)=>a.reduce((s,r)=>s+f(r),0);
+
+const API_URL="https://script.google.com/macros/s/AKfycbz5J_1WKpy7Fr8aMGPTwGUHz0a1QoK_UgJG6T0ODPZmqy8uD3pGutyqUboD-mBDknHf/exec";
+let code="",last="",chain=Promise.resolve();
+try{code=localStorage.getItem("dmd-code")||""}catch(e){}
+function call(body){
+ const run=async()=>{
+  const r=await fetch(API_URL,{method:"POST",body:JSON.stringify({...body,key:code})});
+  const out=await r.json();
+  if(!out.ok)throw new Error(out.error);
+  const txt=JSON.stringify(out);
+  ready=true;$("msg").textContent="";
+  if(txt!=last){last=txt;for(const c in D)D[c]=out.data[c]||[];set=(out.data.settings||[])[0]||{};draw()}};
+ const p=chain.then(run);chain=p.catch(()=>{});return p}
+function fail(e){$("msg").textContent=e.message=="code"?"કોડ ખોટો છે. પેજ ફરી ખોલીને સાચો કોડ લખો.":"Google Sheet સાથે જોડાણ થયું નથી. ઇન્ટરનેટ અને URL તપાસો.";
+ if(e.message=="code"){try{localStorage.removeItem("dmd-code")}catch(x){}}}
+async function save(col,id,obj){try{await call({action:"set",col,id,data:{...obj,id}});return true}catch(e){fail(e);return false}}
+async function remove(col,id){try{await call({action:"delete",col,id})}catch(e){fail(e)}}
+
+function form(col,title,parent){
+ const box=el("div",null,parent);el("h2",title,box);
+ const f=el("form",null,box),inp={};
+ for(const[k,l,t]of F[col]){
+  const lab=el("label",l,f);let i;
+  if(Array.isArray(t)){i=el("select",null,lab);t.forEach(o=>el("option",o,i))}
+  else{i=el("input",null,lab);if(t=="date"){i.type="date";i.valueAsDate=new Date()}else if(k=="w"||k=="rate"||k=="ghat")i.inputMode="decimal"}
+  inp[k]=i}
+ const b=el("button","ઉમેરો",f);b.className="go";
+ f.onsubmit=async e=>{e.preventDefault();if(!ready)return;
+  const id=Date.now()+"-"+Math.random().toString(36).slice(2,7),o={id};
+  for(const k in inp)o[k]=inp[k].value.trim();
+  if(col=="booking"?!(o.name&&num(o.w)&&num(o.rate)):!(num(o.rate)||num(o.ghat))){$("msg").textContent=col=="booking"?"નામ, વજન અને ભાવ લખો.":"ભાવ અથવા ઘટ લખો.";return}
+  $("msg").textContent="";b.disabled=true;
+  if(await save(col,id,o))for(const k of["w","rate","ghat","note","name"])if(inp[k])inp[k].value="";
+  b.disabled=false};
+ const sc=el("div",null,box);sc.className="sc";sc.id="t-"+col}
+
+function table(parent,head,rows){
+ const t=el("table",null,parent),h=el("tr",null,t);head.forEach(x=>el("th",x,h));
+ rows.forEach(r=>{const tr=el("tr",null,t);r.forEach(c=>{const td=el("td",null,tr);c instanceof Node?td.append(c):td.textContent=c})})}
+function del(col,id){const b=el("button","કાઢો");let t;b.onclick=()=>{if(t){remove(col,id)}else{b.textContent="ખાતરી?";t=setTimeout(()=>{t=0;b.textContent="કાઢો"},3000)}};return b}
+
+function draw(){
+ for(const col in D){
+  const c=$("t-"+col);c.textContent="";
+  const rows=[...D[col]].sort((a,b)=>b.id.localeCompare(a.id));
+  if(!rows.length){el("p","હજી કોઈ એન્ટ્રી નથી.",c);continue}
+  if(col=="booking")table(c,["નામ","વજન","ભાવ","કુલ","ડિસ્પેચ","રેફ.",""],rows.map(r=>{
+   const b=el("button",r.disp);b.onclick=()=>save(col,r.id,{...r,disp:r.disp=="હા"?"ના":"હા"});
+   return[r.name,r.w,rs(num(r.rate)),rs(amt(r)),b,r.ref,del(col,r.id)]}));
+  else table(c,["તારીખ","વિગત","વજન","રકમ",col=="majuri"?"ઘટ":"નોંધ",""],rows.map(r=>[r.date,col=="majuri"&&r.note?r.item+" – "+r.note:r.item,r.w,rs(amt(r)),(col=="majuri"?r.ghat:r.note)||"",del(col,r.id)]))}
+ report()}
+
+function report(){
+ const P=$("rp"),a=document.activeElement;if(P.contains(a)&&a.tagName=="INPUT")return;P.textContent="";
+ const{material:m,majuri:j,booking:b}=D;
+ const raw=sum(m,r=>num(r.w)),ghat=sum(j,r=>num(r.ghat)),wt=num(set.powder)||raw-ghat;
+ const mc=sum(m,amt),jc=sum(j,amt),cost=mc+jc,per=wt>0?cost/wt:0;
+ const inc=sum(b,amt),done=sum(b.filter(r=>r.disp=="હા"),amt),booked=sum(b,r=>num(r.w)),stock=wt-booked,val=stock>0?stock*per:0;
+ const block=t=>{const d=el("div",null,P);el("h2",t,d);const s=el("div",null,d);s.className="sc";return s};
+ let s=block("પડતર");
+ for(const[k,l]of[["powder","તોલેલો પાવડર, કિલો (હોય તો)"],["pct","નફો %"]]){
+  const i=el("input",null,el("label",l,s));i.value=set[k]||"";i.inputMode="decimal";
+  i.onchange=()=>{i.blur();save("settings","main",{...set,[k]:i.value})}}
+ table(s,["વિગત","આંકડો"],[["કાચો માલ",kg(raw)],["ઘટ",kg(ghat)],["પડતર માટેનું વજન",kg(wt)],["1 કિલોની પડતર",rs(per)],["1 કિલોનો વેચાણ ભાવ",set.pct?rs(per*(1+num(set.pct)/100)):"નફો % લખો"]]);
+ table(block("ખર્ચ"),["ખર્ચ","રકમ"],[["માલસામાન",rs(mc)],...HEADS.map(h=>[h,rs(sum(j.filter(r=>r.item==h),amt))]),["કુલ ખર્ચ",rs(cost)]]);
+ table(block("સંપૂર્ણ હિસાબ"),["વિગત","આંકડો"],[["આવક (કુલ બુકિંગ)",rs(inc)],["ડિસ્પેચ થયેલ",rs(done)],["ડિસ્પેચ બાકી",rs(inc-done)],["કુલ ખર્ચ",rs(cost)],["આખરી નફો",rs(inc-cost)],["વેચવાનો બાકી સ્ટોક",kg(stock)],["વેચાયેલા માલ પર નફો",rs(inc-cost+val)]]);
+ s=block("રેફ. યાદી");
+ table(s,["રેફ.","વજન","રકમ","ડિસ્પેચ બાકી"],REFS.map(n=>{const x=b.filter(r=>r.ref==n);return[n,kg(sum(x,r=>num(r.w))),rs(sum(x,amt)),kg(sum(x.filter(r=>r.disp!="હા"),r=>num(r.w)))]}));
+ const sel=el("select",null,el("label","રેફ. પસંદ કરો",s));REFS.forEach(n=>el("option",n,sel));sel.value=ref;sel.onchange=()=>{ref=sel.value;report()};
+ table(s,["નામ","વજન","કુલ","ડિસ્પેચ"],b.filter(r=>r.ref==ref).map(r=>[r.name,r.w,rs(amt(r)),r.disp]))}
+
+[["kh","ખર્ચ"],["bk","બુકિંગ"],["rp","રિપોર્ટ"]].forEach(([id,l],n)=>{
+ const b=el("button",l,$("nav"));b.setAttribute("aria-pressed",!n);
+ b.onclick=()=>{[...$("nav").children].forEach(x=>x.setAttribute("aria-pressed",x==b));["kh","bk","rp"].forEach(s=>$(s).hidden=s!=id)}});
+form("material","માલસામાન",$("kh"));form("majuri","મજૂરી અને અન્ય ખર્ચ",$("kh"));form("booking","નવું બુકિંગ",$("bk"));
+
+const load=()=>call({action:"list"}).catch(fail);
+draw();
+if(!API_URL.startsWith("https://"))$("msg").textContent="પહેલાં ફાઇલમાં Apps Script ની URL ઉમેરો.";
+else{
+ if(!code){code=(prompt("DMD Spices નો ગુપ્ત કોડ લખો")||"").trim();try{localStorage.setItem("dmd-code",code)}catch(e){}}
+ load();setInterval(()=>{if(!document.hidden)load()},30000);
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()})}
+</script></body></html>
